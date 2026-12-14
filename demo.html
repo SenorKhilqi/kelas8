@@ -9,6 +9,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('lkpd-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
 
@@ -27,7 +35,13 @@
         <button class="shape-btn active" id="sbtn-prisma" onclick="App.switchShape('prisma')"><!-- 🔷 --> Prisma</button>
         <button class="shape-btn" id="sbtn-limas" onclick="App.switchShape('limas')"><!-- 🔺 --> Limas</button>
       </div>
-      <span class="mode-badge" id="mode-badge">Demo</span>
+      <div class="top-bar-right">
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" onclick="App.toggleTheme()" title="Ganti Tema Light/Dark">
+          <span class="theme-icon">🌙</span>
+          <span class="theme-label">Gelap</span>
+        </button>
+        <span class="mode-badge" id="mode-badge">Demo</span>
+      </div>
     </div>
 
     <!-- Scene Tabs -->
@@ -110,7 +124,7 @@
     <!-- Bottom Bar -->
     <div class="bottom-bar">
       <button class="btn-back" onclick="App.goBack()">← Beranda</button>
-      <button class="btn-back" onclick="App.openGuide()" style="color:var(--teal); border-color:rgba(78, 205, 196, 0.35);">✏️ Cara Menggambar</button>
+      <button class="btn-back btn-guide" onclick="App.openGuide()">✏️ Cara Menggambar</button>
       <span class="app-credit">LKPD AR · Kelas VIII SMP</span>
     </div>
 

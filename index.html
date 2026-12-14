@@ -14,11 +14,26 @@
     rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('lkpd-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body class="page-home">
 
   <main class="hub-container">
+
+    <div class="hub-topbar">
+      <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" onclick="App.toggleTheme()" title="Ganti Tema Light/Dark">
+        <span class="theme-icon">🌙</span>
+        <span class="theme-label">Gelap</span>
+      </button>
+    </div>
 
     <!-- ── HEADER ── -->
     <header class="hub-header">

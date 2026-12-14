@@ -27,37 +27,34 @@ const CFG = {
   },
 };
 
-// ── Material KACA BENING ──────────────────────────────────
-// Semua face menggunakan warna putih-biru pucat (seperti kaca kristal).
-// Warna sisi sedikit berbeda agar terlihat depth tanpa mengganggu highlight.
-const GLASS_COLOR = 0xDDEEFF;   // putih kebiruan, warna kaca bening
+// ── Material KACA BENING (Bright Studio High-Contrast) ──
+const GLASS_COLOR = 0x7DD3FC;   // biru langit kristal agar jelas di tema cerah
 
 const CLR = {
   prisma: {
-    // Semua face sama: kaca bening (putih kebiruan)
-    alas:   GLASS_COLOR,
-    tutup:  GLASS_COLOR,
-    sisi:   [GLASS_COLOR, GLASS_COLOR, GLASS_COLOR],
-    // Edge: putih bercahaya seperti tepi kaca terkena cahaya
-    edge:   0xAADDFF,
-    vertex: 0x00FFEE,
-    height: 0xFF6B6B,
+    alas:   0x38BDF8,
+    tutup:  0x38BDF8,
+    sisi:   [0x818CF8, 0x6366F1, 0xA5B4FC],
+    // Edge: biru safir tegas agar kontras di background cerah & kamera AR
+    edge:   0x2563EB,
+    vertex: 0xDB2777,
+    height: 0xEF4444,
   },
   limas: {
-    alas:   GLASS_COLOR,
-    sisi:   [GLASS_COLOR, GLASS_COLOR, GLASS_COLOR, GLASS_COLOR],
-    edge:   0xAADDFF,
-    vertex: 0x00FFEE,
-    height: 0xFF6B6B,
+    alas:   0x38BDF8,
+    sisi:   [0x818CF8, 0x6366F1, 0xA5B4FC, 0x7C3AED],
+    edge:   0x2563EB,
+    vertex: 0xDB2777,
+    height: 0xEF4444,
   },
 };
 
 // ── Opacity levels ────────────────────────────────────────
-const OPC_DEFAULT = 0.08;  // kaca bening — hampir tidak terlihat bidangnya
-const OPC_DIM     = 0.03;  // pudar ekstrem saat ada highlight aktif
-const OPC_BRIGHT  = 0.88;  // element yang di-highlight: penuh & jelas
+const OPC_DEFAULT = 0.16;  // kaca kristal bening namun jelas terlihat di background cerah
+const OPC_DIM     = 0.05;  // pudar saat ada highlight aktif
+const OPC_BRIGHT  = 0.85;  // element yang di-highlight: penuh & jelas
 
-const HL_CLR = { alas: 0xFF6B6B, tutup: 0xFFD700, rusuk: 0x00FF99, titik: 0xFF1493 };
+const HL_CLR = { alas: 0xF43F5E, tutup: 0xF59E0B, rusuk: 0x10B981, titik: 0xDB2777 };
 
 /* ═══════════════════════════════════════════════════════════
    GEOMETRY HELPERS
@@ -72,10 +69,10 @@ function makeFace(netV, foldV, color, isQuad) {
     transparent: true,
     opacity: OPC_DEFAULT,
     depthWrite: false,      // wajib agar layering transparan tidak z-fight
-    shininess: 220,         // sangat tinggi → kilap kaca
-    specular: new T.Color(0xFFFFFF),  // putih cerah → highlight putih seperti kaca
-    emissive: new T.Color(0x112233),  // sedikit biru di gelap → kesan kaca dingin
-    emissiveIntensity: 0.15,
+    shininess: 180,         // kilap kaca kristal
+    specular: new T.Color(0xFFFFFF),
+    emissive: new T.Color(0x3B82F6),
+    emissiveIntensity: 0.08,
   });
   const n = isQuad ? 6 : 3;
   const arr = new Float32Array(n * 3);
@@ -287,15 +284,31 @@ function buildPrisma() {
 
   return {
     group: grp, type: 'prisma',
-    allFaces, defColors, edgesGrp, edgeHLGrp, vtxGrp, tGrp,
+    allFaces, defColors, edgesGrp, edgeLines, glowEdges, edgeHLGrp, vtxGrp, tGrp,
 
     setColorfulMode(isColorful) {
       allFaces.forEach((f, i) => {
         f.material.color.set(isColorful ? netColors[i] : defColors[i]);
-        f.material.opacity = isColorful ? 0.92 : OPC_DEFAULT;
-        f.material.emissive.set(isColorful ? 0x000000 : 0x112233);
-        f.material.emissiveIntensity = isColorful ? 0 : 0.15;
+        f.material.opacity = isColorful ? 0.92 : (this._opcDef ?? OPC_DEFAULT);
+        f.material.emissive.set(isColorful ? 0x000000 : (this._emClr ?? 0x3B82F6));
+        f.material.emissiveIntensity = isColorful ? 0 : (this._emInt ?? 0.08);
       });
+    },
+
+    applyTheme(isDark) {
+      const faceClr = isDark ? 0xDDEEFF : 0x7DD3FC;
+      const edgeClr = isDark ? 0xAADDFF : 0x2563EB;
+      this._opcDef = isDark ? 0.08 : 0.16;
+      this._emClr  = isDark ? 0x112233 : 0x3B82F6;
+      this._emInt  = isDark ? 0.15 : 0.08;
+      defColors.fill(faceClr);
+      edgeLines.forEach(l => l.material.color.setHex(edgeClr));
+      glowEdges.forEach(g => g.material.color.setHex(edgeClr));
+      if (ST.scene === 3) {
+        this.setColorfulMode(true);
+      } else if (ST.hl === 'none') {
+        this.resetHL();
+      }
     },
 
     updateNet(t) {
@@ -342,9 +355,9 @@ function buildPrisma() {
     resetHL() {
       allFaces.forEach((f, i) => {
         f.material.color.set(defColors[i]);
-        f.material.emissive.set(0);
-        f.material.emissiveIntensity = 0;
-        f.material.opacity = OPC_DEFAULT;
+        f.material.emissive.set(this._emClr ?? 0x3B82F6);
+        f.material.emissiveIntensity = this._emInt ?? 0.08;
+        f.material.opacity = this._opcDef ?? OPC_DEFAULT;
       });
       edgeHLGrp.visible = false;
       vtxGrp.visible = false;
@@ -428,15 +441,31 @@ function buildLimas() {
 
   return {
     group: grp, type: 'limas',
-    allFaces, defColors, edgesGrp, edgeHLGrp, vtxGrp, tGrp,
+    allFaces, defColors, edgesGrp, edgeLines, glowEdges, edgeHLGrp, vtxGrp, tGrp,
 
     setColorfulMode(isColorful) {
       allFaces.forEach((f, i) => {
         f.material.color.set(isColorful ? netColors[i] : defColors[i]);
-        f.material.opacity = isColorful ? 0.92 : OPC_DEFAULT;
-        f.material.emissive.set(isColorful ? 0x000000 : 0x112233);
-        f.material.emissiveIntensity = isColorful ? 0 : 0.15;
+        f.material.opacity = isColorful ? 0.92 : (this._opcDef ?? OPC_DEFAULT);
+        f.material.emissive.set(isColorful ? 0x000000 : (this._emClr ?? 0x3B82F6));
+        f.material.emissiveIntensity = isColorful ? 0 : (this._emInt ?? 0.08);
       });
+    },
+
+    applyTheme(isDark) {
+      const faceClr = isDark ? 0xDDEEFF : 0x7DD3FC;
+      const edgeClr = isDark ? 0xAADDFF : 0x2563EB;
+      this._opcDef = isDark ? 0.08 : 0.16;
+      this._emClr  = isDark ? 0x112233 : 0x3B82F6;
+      this._emInt  = isDark ? 0.15 : 0.08;
+      defColors.fill(faceClr);
+      edgeLines.forEach(l => l.material.color.setHex(edgeClr));
+      glowEdges.forEach(g => g.material.color.setHex(edgeClr));
+      if (ST.scene === 3) {
+        this.setColorfulMode(true);
+      } else if (ST.hl === 'none') {
+        this.resetHL();
+      }
     },
 
     updateNet(t) {
@@ -476,9 +505,9 @@ function buildLimas() {
     resetHL() {
       allFaces.forEach((f, i) => {
         f.material.color.set(defColors[i]);
-        f.material.emissive.set(0);
-        f.material.emissiveIntensity = 0;
-        f.material.opacity = OPC_DEFAULT;
+        f.material.emissive.set(this._emClr ?? 0x3B82F6);
+        f.material.emissiveIntensity = this._emInt ?? 0.08;
+        f.material.opacity = this._opcDef ?? OPC_DEFAULT;
       });
       edgeHLGrp.visible = false;
       vtxGrp.visible = false;
@@ -510,9 +539,43 @@ let DS = null; // scene
 let DC = null; // camera
 let DM = {};   // models { prisma, limas }
 let DM_cur = null;
+let D_grid = null;
+let D_amb = null;
+let D_dl = null;
+let D_dl2 = null;
 let D_raf = null;
 let D_drag = { on: false, lx: 0, ly: 0 };
 let D_sph  = { th: 0.6, ph: 1.1, r: 1.7 };
+
+function applyDemoSceneTheme(isDark) {
+  const T = window.THREE;
+  if (!T || !DS) return;
+
+  const bgClr = isDark ? 0x0d0d1a : 0xEEF4FF;
+  DS.background = new T.Color(bgClr);
+  DS.fog = new T.FogExp2(bgClr, isDark ? 0.35 : 0.25);
+
+  if (D_amb) D_amb.intensity = isDark ? 0.65 : 0.88;
+  if (D_dl)  D_dl.intensity  = isDark ? 1.30 : 1.15;
+  if (D_dl2) {
+    D_dl2.color.setHex(isDark ? 0x6666ff : 0x818cf8);
+    D_dl2.intensity = isDark ? 0.40 : 0.45;
+  }
+
+  if (D_grid) {
+    DS.remove(D_grid);
+    if (D_grid.geometry) D_grid.geometry.dispose();
+    if (D_grid.material) D_grid.material.dispose();
+  }
+  D_grid = isDark
+    ? new T.GridHelper(3.4, 14, 0x2a2a4a, 0x1a1a3a)
+    : new T.GridHelper(3.4, 14, 0x94A3B8, 0xCBD5E1);
+  D_grid.position.y = -CFG.prisma.H / 2 - 0.02;
+  DS.add(D_grid);
+
+  if (DM.prisma?.applyTheme) DM.prisma.applyTheme(isDark);
+  if (DM.limas?.applyTheme)  DM.limas.applyTheme(isDark);
+}
 
 function initDemo() {
   const T = window.THREE;
@@ -528,20 +591,12 @@ function initDemo() {
   DS = new T.Scene();
 
   // Lighting
-  DS.add(new T.AmbientLight(0xffffff, 0.65));
-  const dl = new T.DirectionalLight(0xffffff, 1.3);
-  dl.position.set(1.5, 3, 2); DS.add(dl);
-  const dl2 = new T.DirectionalLight(0x6666ff, 0.4);
-  dl2.position.set(-2, -1, -1); DS.add(dl2);
-
-  // Background & Fog
-  DS.background = new T.Color(0x0d0d1a);
-  DS.fog = new T.FogExp2(0x0d0d1a, 0.35);
-
-  // Grid dekoratif
-  const grid = new T.GridHelper(3, 12, 0x2a2a4a, 0x1a1a3a);
-  grid.position.y = -CFG.prisma.H / 2 - 0.02;
-  DS.add(grid);
+  D_amb = new T.AmbientLight(0xffffff, 0.88);
+  DS.add(D_amb);
+  D_dl = new T.DirectionalLight(0xffffff, 1.15);
+  D_dl.position.set(1.5, 3, 2); DS.add(D_dl);
+  D_dl2 = new T.DirectionalLight(0x818cf8, 0.45);
+  D_dl2.position.set(-2, 1, -1); DS.add(D_dl2);
 
   // Camera
   DC = new T.PerspectiveCamera(52, innerWidth / innerHeight, 0.01, 50);
@@ -553,6 +608,9 @@ function initDemo() {
   DM.limas.group.visible = false;
   DS.add(DM.prisma.group, DM.limas.group);
   DM_cur = DM.prisma;
+
+  // Terapkan tema aktif (light / dark) pada scene 3D & model
+  applyDemoSceneTheme(App.getTheme() === 'dark');
 
   // Drag / touch
   setupDrag(canv);
@@ -866,6 +924,43 @@ const App = {
   openGuide() {
     window.location.href = (ST.shape === 'limas') ? 'panduan-limas.html' : 'panduan-prisma.html';
   },
+
+  getTheme() {
+    try {
+      return localStorage.getItem('lkpd-theme') === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  },
+
+  applyTheme(theme) {
+    const isDark = (theme === 'dark');
+    const resolved = isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+    try {
+      localStorage.setItem('lkpd-theme', resolved);
+    } catch (e) {}
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      const icon  = btn.querySelector('.theme-icon');
+      const label = btn.querySelector('.theme-label');
+      if (icon)  icon.textContent  = isDark ? '☀️' : '🌙';
+      if (label) label.textContent = isDark ? 'Cerah' : 'Gelap';
+      btn.setAttribute('aria-label', isDark ? 'Ubah ke tema cerah' : 'Ubah ke tema gelap');
+      btn.setAttribute('title', isDark ? 'Ganti ke Tema Cerah (Light)' : 'Ganti ke Tema Gelap (Dark)');
+    });
+
+    if (DS) applyDemoSceneTheme(isDark);
+  },
+
+  toggleTheme() {
+    const next = (App.getTheme() === 'dark') ? 'light' : 'dark';
+    App.applyTheme(next);
+  },
+
+  initTheme() {
+    App.applyTheme(App.getTheme());
+  },
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -886,5 +981,6 @@ function waitThree(fn) {
    INIT
 ═══════════════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', () => {
+  App.initTheme();
   console.log('[LKPD AR] App ready. A-Frame:', !!window.AFRAME, '| THREE:', !!window.THREE);
 });
