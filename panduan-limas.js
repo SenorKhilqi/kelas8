@@ -43,6 +43,7 @@ const LimasGuide = {
     this.initControls();
     this.initChecklist();
     this.initCalculator();
+    this.initTheme();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
 
@@ -148,25 +149,26 @@ const LimasGuide = {
     const geom = new T.ConeGeometry(a * 0.707, H, 4, 1);
     geom.rotateY(Math.PI / 4);
 
-    const matFace = new T.MeshPhongMaterial({
-      color: 0xFF6B6B,
+    const isDarkInit = this.getTheme() === 'dark';
+    this.matFace = new T.MeshPhongMaterial({
+      color: isDarkInit ? 0xFF6B6B : 0xE11D48,
       side: T.DoubleSide,
       transparent: true,
-      opacity: 0.35,
+      opacity: isDarkInit ? 0.35 : 0.22,
       shininess: 90
     });
-    this.modelGroup3D.add(new T.Mesh(geom, matFace));
+    this.modelGroup3D.add(new T.Mesh(geom, this.matFace));
 
-    const matEdge = new T.LineBasicMaterial({ color: 0x00FFEE, linewidth: 2.5 });
-    this.modelGroup3D.add(new T.LineSegments(new T.EdgesGeometry(geom), matEdge));
+    this.matEdge = new T.LineBasicMaterial({ color: isDarkInit ? 0x00FFEE : 0x1D4ED8, linewidth: 2.5 });
+    this.modelGroup3D.add(new T.LineSegments(new T.EdgesGeometry(geom), this.matEdge));
 
     // Garis tinggi limas di tengah
     const lineGeom = new T.BufferGeometry().setFromPoints([
       new T.Vector3(0, -H / 2, 0),
       new T.Vector3(0, H / 2, 0)
     ]);
-    const lineMat = new T.LineDashedMaterial({ color: 0xFFD93D, dashSize: 0.1, gapSize: 0.05 });
-    const heightLine = new T.Line(lineGeom, lineMat);
+    this.heightLineMat = new T.LineDashedMaterial({ color: isDarkInit ? 0xFFD93D : 0xD97706, dashSize: 0.1, gapSize: 0.05 });
+    const heightLine = new T.Line(lineGeom, this.heightLineMat);
     heightLine.computeLineDistances();
     this.modelGroup3D.add(heightLine);
 
@@ -215,15 +217,42 @@ const LimasGuide = {
     const rect = this.canvas2D.getBoundingClientRect();
     const w = rect.width;
     const h = rect.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const pal = isDark ? {
+      bg: '#0f1026',
+      gridMinor: 'rgba(108, 99, 255, 0.1)',
+      gridMajor: 'rgba(78, 205, 196, 0.16)',
+      solid: '#00FFEE',
+      dashedTeal: '#4ECDC4',
+      dashedDiag: 'rgba(255,255,255,0.4)',
+      dashedGold: '#FFD93D',
+      dashedCoral: '#FF6B6B',
+      dimWhite: '#FFFFFF',
+      shade1: (a) => `rgba(255, 107, 107, ${0.2 * a})`,
+      shade2: (a) => `rgba(255, 107, 107, ${0.12 * a})`
+    } : {
+      bg: '#F8FAFF',
+      gridMinor: 'rgba(99, 102, 241, 0.10)',
+      gridMajor: 'rgba(14, 165, 233, 0.20)',
+      solid: '#0284C7',
+      dashedTeal: '#0D9488',
+      dashedDiag: 'rgba(71, 85, 105, 0.45)',
+      dashedGold: '#D97706',
+      dashedCoral: '#E11D48',
+      dimWhite: '#0F172A',
+      shade1: (a) => `rgba(244, 63, 94, ${0.18 * a})`,
+      shade2: (a) => `rgba(244, 63, 94, ${0.10 * a})`
+    };
 
     ctx.clearRect(0, 0, w, h);
 
     // Grid notebook
     ctx.save();
-    ctx.fillStyle = '#0f1026';
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(108, 99, 255, 0.1)';
+    ctx.strokeStyle = pal.gridMinor;
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 20) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -231,7 +260,7 @@ const LimasGuide = {
     for (let y = 0; y < h; y += 20) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(78, 205, 196, 0.16)';
+    ctx.strokeStyle = pal.gridMajor;
     ctx.lineWidth = 1.2;
     for (let x = 0; x < w; x += 100) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -242,16 +271,15 @@ const LimasGuide = {
     ctx.restore();
 
     // Pusat & koordinat presisi sesuai gambar acuan limas-ref.png:
-    // A: kiri depan, B: kanan depan, C: kanan belakang, D: kiri belakang
     const cx = w / 2;
     const cy = h / 2;
 
-    const availH = h - 90;
-    const availW = w - 70;
+    const availH = h - 80;
+    const availW = w - 60;
 
     // Dimensi responsif besar di mobile maupun desktop
-    const H      = Math.max(200, Math.min(availH * 0.65, 250));
-    const aFront = Math.max(160, Math.min(availW * 0.65, 230));
+    const H      = Math.max(175, Math.min(availH * 0.65, 250));
+    const aFront = Math.max(145, Math.min(availW * 0.65, 230));
     const dX     = Math.round(aFront * 0.38);
     const dY     = Math.round(aFront * 0.30);
 
@@ -267,20 +295,20 @@ const LimasGuide = {
     };
 
     const segments = [
-      { p1: pts.A, p2: pts.B, color: '#00FFEE', width: 3.5, desc: 'Langkah 1: Gambar rusuk alas depan mendatar Titik A → Titik B (8 cm, Garis Nyata)' },
-      { p1: pts.B, p2: pts.C, color: '#00FFEE', width: 3.5, desc: 'Langkah 2: Gambar rusuk samping kanan Titik B → Titik C (8 cm, Garis Nyata)' },
-      { p1: pts.C, p2: pts.D, color: '#4ECDC4', width: 2.5, dash: [7, 5], desc: 'Langkah 3: Gambar rusuk alas belakang Titik C → Titik D (8 cm, Garis Putus-Putus)' },
-      { p1: pts.D, p2: pts.A, color: '#4ECDC4', width: 2.5, dash: [7, 5], desc: 'Langkah 4: Gambar rusuk alas samping kiri Titik D → Titik A (8 cm, Garis Putus-Putus)' },
+      { p1: pts.A, p2: pts.B, color: pal.solid, width: 3.5, desc: 'Langkah 1: Gambar rusuk alas depan A → B (8 cm, Garis Nyata)' },
+      { p1: pts.B, p2: pts.C, color: pal.solid, width: 3.5, desc: 'Langkah 2: Gambar rusuk samping kanan B → C (8 cm, Nyata)' },
+      { p1: pts.C, p2: pts.D, color: pal.dashedTeal, width: 2.5, dash: [7, 5], desc: 'Langkah 3: Gambar rusuk alas belakang C → D (Putus-Putus)' },
+      { p1: pts.D, p2: pts.A, color: pal.dashedTeal, width: 2.5, dash: [7, 5], desc: 'Langkah 4: Gambar rusuk samping kiri D → A (Putus-Putus)' },
 
-      { p1: pts.A, p2: pts.C, color: 'rgba(255,255,255,0.4)', width: 1.5, dash: [4, 4], desc: 'Langkah 5: Tarik diagonal bantu Titik A → Titik C (putus-putus tipis)' },
-      { p1: pts.B, p2: pts.D, color: 'rgba(255,255,255,0.4)', width: 1.5, dash: [4, 4], desc: 'Langkah 6: Tarik diagonal bantu Titik B → Titik D (bertemu di Titik Pusat O)' },
+      { p1: pts.A, p2: pts.C, color: pal.dashedDiag, width: 1.5, dash: [4, 4], desc: 'Langkah 5: Tarik diagonal bantu A → C (putus-putus tipis)' },
+      { p1: pts.B, p2: pts.D, color: pal.dashedDiag, width: 1.5, dash: [4, 4], desc: 'Langkah 6: Tarik diagonal B → D (bertemu di Pusat O)' },
 
-      { p1: pts.O, p2: pts.T, color: '#FFD93D', width: 2.5, dash: [6, 4], desc: 'Langkah 7: Dari pusat O, tarik garis tinggi vertikal tegak lurus ke Titik Puncak T (10 cm)' },
+      { p1: pts.O, p2: pts.T, color: pal.dashedGold, width: 2.5, dash: [6, 4], desc: 'Langkah 7: Dari pusat O, tarik garis tinggi ke Puncak T (10 cm)' },
 
-      { p1: pts.T, p2: pts.A, color: '#00FFEE', width: 3.5, desc: 'Langkah 8: Hubungkan Puncak T → Sudut A (Garis Nyata Tampak Depan Kiri)' },
-      { p1: pts.T, p2: pts.B, color: '#00FFEE', width: 3.5, desc: 'Langkah 9: Hubungkan Puncak T → Sudut B (Garis Nyata Tampak Depan Tengah)' },
-      { p1: pts.T, p2: pts.C, color: '#00FFEE', width: 3.5, desc: 'Langkah 10: Hubungkan Puncak T → Sudut C (Garis Nyata Tampak Samping Kanan)' },
-      { p1: pts.T, p2: pts.D, color: '#FF6B6B', width: 2.5, dash: [7, 5], desc: 'Langkah 11: Hubungkan Puncak T → Sudut D (Garis Putus-Putus Terhalang Belakang)' }
+      { p1: pts.T, p2: pts.A, color: pal.solid, width: 3.5, desc: 'Langkah 8: Hubungkan Puncak T → Sudut A (Nyata)' },
+      { p1: pts.T, p2: pts.B, color: pal.solid, width: 3.5, desc: 'Langkah 9: Hubungkan Puncak T → Sudut B (Nyata)' },
+      { p1: pts.T, p2: pts.C, color: pal.solid, width: 3.5, desc: 'Langkah 10: Hubungkan Puncak T → Sudut C (Nyata)' },
+      { p1: pts.T, p2: pts.D, color: pal.dashedCoral, width: 2.5, dash: [7, 5], desc: 'Langkah 11: Hubungkan Puncak T → Sudut D (Putus-Putus)' }
     ];
 
     ctx.save();
@@ -289,7 +317,7 @@ const LimasGuide = {
     if (p >= 0.70) {
       const alpha = Math.min(1, (p - 0.70) / 0.15);
 
-      ctx.fillStyle = `rgba(255, 107, 107, ${0.2 * alpha})`;
+      ctx.fillStyle = pal.shade1(alpha);
       ctx.beginPath();
       ctx.moveTo(pts.T.x, pts.T.y);
       ctx.lineTo(pts.A.x, pts.A.y);
@@ -297,7 +325,7 @@ const LimasGuide = {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = `rgba(255, 107, 107, ${0.12 * alpha})`;
+      ctx.fillStyle = pal.shade2(alpha);
       ctx.beginPath();
       ctx.moveTo(pts.T.x, pts.T.y);
       ctx.lineTo(pts.B.x, pts.B.y);
@@ -309,10 +337,10 @@ const LimasGuide = {
     const drawP = Math.min(1, p / 0.72);
     this.drawPointToPoint(ctx, segments, drawP);
 
-    // Label dimensi bersih profesional (tanpa tumpang tindih)
+    // Label dimensi bersih profesional
     if (drawP >= 0.15) {
       ctx.save();
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = pal.dimWhite;
       ctx.font = 'bold 14px Outfit, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -322,7 +350,7 @@ const LimasGuide = {
 
     if (drawP >= 0.55) {
       ctx.save();
-      ctx.fillStyle = '#FFD93D';
+      ctx.fillStyle = pal.dashedGold;
       ctx.font = 'bold 13px Outfit, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -389,27 +417,31 @@ const LimasGuide = {
   },
 
   drawVertex(ctx, x, y, name) {
-    ctx.save();
-    ctx.shadowColor = '#00FFEE';
-    ctx.shadowBlur = 10;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const accent = isDark ? '#00FFEE' : '#0284C7';
+    const labelClr = isDark ? '#FFD93D' : '#0F172A';
 
-    ctx.fillStyle = '#0d0d1a';
+    ctx.save();
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = isDark ? 10 : 4;
+
+    ctx.fillStyle = isDark ? '#0d0d1a' : '#FFFFFF';
     ctx.beginPath();
     ctx.arc(x, y, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#00FFEE';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isDark ? '#ffffff' : accent;
     ctx.beginPath();
     ctx.arc(x, y, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
     ctx.font = 'bold 14px Outfit, sans-serif';
-    ctx.fillStyle = '#FFD93D';
+    ctx.fillStyle = labelClr;
 
     if (name === 'T') {
       ctx.textAlign = 'center';
@@ -444,6 +476,7 @@ const LimasGuide = {
   },
 
   drawRuler(ctx, p1, p2) {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     ctx.save();
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
@@ -453,13 +486,13 @@ const LimasGuide = {
     ctx.translate(p1.x, p1.y);
     ctx.rotate(Math.atan2(dy, dx));
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.strokeStyle = 'rgba(78, 205, 196, 0.45)';
+    ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(14, 165, 233, 0.12)';
+    ctx.strokeStyle = isDark ? 'rgba(78, 205, 196, 0.45)' : 'rgba(2, 132, 199, 0.55)';
     ctx.lineWidth = 1;
     ctx.fillRect(0, 5, len, 22);
     ctx.strokeRect(0, 5, len, 22);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.35)';
     for (let d = 0; d <= len; d += 8) {
       ctx.beginPath();
       ctx.moveTo(d, 5);
@@ -470,28 +503,36 @@ const LimasGuide = {
   },
 
   drawPencil(ctx, x, y, desc) {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const accent = isDark ? '#00FFEE' : '#0284C7';
     ctx.save();
-    ctx.shadowColor = '#00FFEE';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#00FFEE';
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.font = '24px Outfit, sans-serif';
+    ctx.font = '22px Outfit, sans-serif';
     ctx.fillText('✏️', x + 2, y - 4);
 
     if (desc) {
-      const boxW = Math.max(170, desc.length * 7.5);
+      const rect = this.canvas2D.getBoundingClientRect();
+      const canvasW = rect.width || 340;
+      ctx.font = 'bold 10px Outfit, sans-serif';
+      const maxBoxW = Math.max(140, canvasW - 20);
+      let labelText = desc;
+      while (labelText.length > 16 && ctx.measureText(labelText).width + 16 > maxBoxW) {
+        labelText = labelText.slice(0, -4) + '...';
+      }
+      const boxW = Math.min(maxBoxW, Math.max(150, ctx.measureText(labelText).width + 16));
       const boxH = 26;
-      const dpr = window.devicePixelRatio || 1;
-      const canvasW = ctx.canvas.width / dpr;
-      const boxX = Math.min(x + 28, canvasW - boxW - 12);
-      const boxY = Math.max(12, y - 28);
+      const boxX = Math.max(10, Math.min(x + 22, canvasW - boxW - 10));
+      const boxY = Math.max(10, y - 30);
 
-      ctx.fillStyle = 'rgba(13, 13, 26, 0.94)';
-      ctx.strokeStyle = 'rgba(255, 217, 61, 0.75)';
+      ctx.fillStyle = isDark ? 'rgba(13, 13, 26, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = isDark ? 'rgba(255, 217, 61, 0.75)' : '#6366F1';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxW, boxH, 6);
@@ -499,11 +540,10 @@ const LimasGuide = {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#FFD93D';
-      ctx.font = 'bold 10px Outfit, sans-serif';
+      ctx.fillStyle = isDark ? '#FFD93D' : '#1E293B';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(desc, boxX + 8, boxY + boxH / 2);
+      ctx.fillText(labelText, boxX + 8, boxY + boxH / 2);
     }
     ctx.restore();
   },
@@ -693,6 +733,52 @@ const LimasGuide = {
 
   printGuide() {
     window.print();
+  },
+
+  getTheme() {
+    try {
+      return localStorage.getItem('lkpd-theme') === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  },
+
+  applyTheme(theme) {
+    const isDark = (theme === 'dark');
+    const resolved = isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+    try {
+      localStorage.setItem('lkpd-theme', resolved);
+    } catch (e) {}
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      const icon  = btn.querySelector('.theme-icon');
+      const label = btn.querySelector('.theme-label');
+      if (icon)  icon.textContent  = isDark ? '☀️' : '🌙';
+      if (label) label.textContent = isDark ? 'Cerah' : 'Gelap';
+      btn.setAttribute('aria-label', isDark ? 'Ubah ke tema cerah' : 'Ubah ke tema gelap');
+      btn.setAttribute('title', isDark ? 'Ganti ke Tema Cerah (Light)' : 'Ganti ke Tema Gelap (Dark)');
+    });
+
+    if (this.matFace) {
+      this.matFace.color.setHex(isDark ? 0xFF6B6B : 0xE11D48);
+      this.matFace.opacity = isDark ? 0.35 : 0.22;
+    }
+    if (this.matEdge) {
+      this.matEdge.color.setHex(isDark ? 0x00FFEE : 0x1D4ED8);
+    }
+    if (this.heightLineMat) {
+      this.heightLineMat.color.setHex(isDark ? 0xFFD93D : 0xD97706);
+    }
+    if (this.canvas2D) this.render();
+  },
+
+  toggleTheme() {
+    this.applyTheme(this.getTheme() === 'dark' ? 'light' : 'dark');
+  },
+
+  initTheme() {
+    this.applyTheme(this.getTheme());
   }
 };
 

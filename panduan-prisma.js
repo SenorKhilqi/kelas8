@@ -43,6 +43,7 @@ const PrismaGuide = {
     this.initControls();
     this.initChecklist();
     this.initCalculator();
+    this.initTheme();
     this.handleResize();
     window.addEventListener('resize', () => this.handleResize());
 
@@ -168,17 +169,18 @@ const PrismaGuide = {
     geom.setAttribute('position', new T.BufferAttribute(vertices, 3));
     geom.computeVertexNormals();
 
-    const matFace = new T.MeshPhongMaterial({
-      color: 0x4ECDC4,
+    const isDarkInit = this.getTheme() === 'dark';
+    this.matFace = new T.MeshPhongMaterial({
+      color: isDarkInit ? 0x4ECDC4 : 0x0284C7,
       side: T.DoubleSide,
       transparent: true,
-      opacity: 0.35,
+      opacity: isDarkInit ? 0.35 : 0.24,
       shininess: 90
     });
-    this.modelGroup3D.add(new T.Mesh(geom, matFace));
+    this.modelGroup3D.add(new T.Mesh(geom, this.matFace));
 
-    const matEdge = new T.LineBasicMaterial({ color: 0x00FFEE, linewidth: 2.5 });
-    this.modelGroup3D.add(new T.LineSegments(new T.EdgesGeometry(geom), matEdge));
+    this.matEdge = new T.LineBasicMaterial({ color: isDarkInit ? 0x00FFEE : 0x1D4ED8, linewidth: 2.5 });
+    this.modelGroup3D.add(new T.LineSegments(new T.EdgesGeometry(geom), this.matEdge));
 
     // Orbital drag
     this.container3D.addEventListener('pointerdown', (e) => {
@@ -225,15 +227,42 @@ const PrismaGuide = {
     const rect = this.canvas2D.getBoundingClientRect();
     const w = rect.width;
     const h = rect.height;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const pal = isDark ? {
+      bg: '#0f1026',
+      gridMinor: 'rgba(108, 99, 255, 0.1)',
+      gridMajor: 'rgba(78, 205, 196, 0.16)',
+      solid: '#00FFEE',
+      dashedGold: '#FFD93D',
+      dashedCoral: '#FF6B6B',
+      dimWhite: '#FFFFFF',
+      badgeBg: 'rgba(10, 12, 28, 0.88)',
+      badgeBorder: 'rgba(255, 255, 255, 0.22)',
+      shadeFront: (a) => `rgba(78, 205, 196, ${0.14 * a})`,
+      shadeTop: (a) => `rgba(255, 217, 61, ${0.18 * a})`
+    } : {
+      bg: '#F8FAFF',
+      gridMinor: 'rgba(99, 102, 241, 0.10)',
+      gridMajor: 'rgba(14, 165, 233, 0.20)',
+      solid: '#0284C7',
+      dashedGold: '#D97706',
+      dashedCoral: '#E11D48',
+      dimWhite: '#0F172A',
+      badgeBg: 'rgba(255, 255, 255, 0.94)',
+      badgeBorder: '#CBD5E1',
+      shadeFront: (a) => `rgba(14, 165, 233, ${0.14 * a})`,
+      shadeTop: (a) => `rgba(245, 158, 11, ${0.18 * a})`
+    };
 
     ctx.clearRect(0, 0, w, h);
 
     // Kertas berpetak (Grid Notebook)
     ctx.save();
-    ctx.fillStyle = '#0f1026';
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(108, 99, 255, 0.1)';
+    ctx.strokeStyle = pal.gridMinor;
     ctx.lineWidth = 1;
     for (let x = 0; x < w; x += 20) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -241,7 +270,7 @@ const PrismaGuide = {
     for (let y = 0; y < h; y += 20) {
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(78, 205, 196, 0.16)';
+    ctx.strokeStyle = pal.gridMajor;
     ctx.lineWidth = 1.2;
     for (let x = 0; x < w; x += 100) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -259,15 +288,14 @@ const PrismaGuide = {
     const availW = w - 60;
 
     // Prisma tinggi dan gagah sesuai proporsi gambar acuan (8 cm x 30 cm)
-    const H = Math.max(250, Math.min(availH * 0.72, 320));
-    const wFront = Math.max(160, Math.min(availW * 0.65, 220));
-    const dY = Math.max(35, Math.min(wFront * 0.28, 48));
+    const H = Math.max(190, Math.min(availH * 0.72, 320));
+    const wFront = Math.max(150, Math.min(availW * 0.65, 220));
+    const dY = Math.max(30, Math.min(wFront * 0.28, 48));
 
     const topY = cy - H / 2 + dY / 2;
     const botY = topY + H;
 
     // Titik-titik sudut Prisma Segitiga ABC.DEF
-    // Garis BC di depan bawah, Titik A berada NAIK DI ATAS rusuk BC (menghadap ke atas sesuai gambar acuan)
     const pts = {
       C: { x: cx - wFront / 2, y: botY,      name: 'C' },
       B: { x: cx + wFront / 2, y: botY,      name: 'B' },
@@ -279,26 +307,26 @@ const PrismaGuide = {
     };
 
     const segments = [
-      { p1: pts.C, p2: pts.B, color: '#00FFEE', width: 3.5, desc: 'Langkah 1: Tarik rusuk alas depan mendatar Titik C → Titik B (8 cm, Garis Nyata)' },
-      { p1: pts.C, p2: pts.A, color: '#FFD93D', width: 2.5, dash: [7, 5], desc: 'Langkah 2: Tarik rusuk alas belakang miring naik Titik C → Titik A (5 cm, Garis Putus-Putus)' },
-      { p1: pts.B, p2: pts.A, color: '#FFD93D', width: 2.5, dash: [7, 5], desc: 'Langkah 3: Tarik rusuk alas belakang miring naik Titik B → Titik A (5 cm, Garis Putus-Putus)' },
+      { p1: pts.C, p2: pts.B, color: pal.solid, width: 3.5, desc: 'Langkah 1: Tarik rusuk alas depan BC (8 cm, Garis Nyata)' },
+      { p1: pts.C, p2: pts.A, color: pal.dashedGold, width: 2.5, dash: [7, 5], desc: 'Langkah 2: Tarik rusuk alas belakang C → A (5 cm, Putus-Putus)' },
+      { p1: pts.B, p2: pts.A, color: pal.dashedGold, width: 2.5, dash: [7, 5], desc: 'Langkah 3: Tarik rusuk alas belakang B → A (5 cm, Putus-Putus)' },
 
-      { p1: pts.C, p2: pts.F, color: '#00FFEE', width: 3.5, desc: 'Langkah 4: Tarik rusuk tegak depan kiri Titik C → Titik F (30 cm, Garis Nyata)' },
-      { p1: pts.B, p2: pts.E, color: '#00FFEE', width: 3.5, desc: 'Langkah 5: Tarik rusuk tegak depan kanan Titik B → Titik E (30 cm, Garis Nyata)' },
-      { p1: pts.A, p2: pts.D, color: '#FF6B6B', width: 2.5, dash: [7, 5], desc: 'Langkah 6: Tarik rusuk tegak belakang vertikal lurus Titik A → Titik D (30 cm, Garis Putus-Putus)' },
+      { p1: pts.C, p2: pts.F, color: pal.solid, width: 3.5, desc: 'Langkah 4: Tarik rusuk tegak depan kiri C → F (30 cm, Nyata)' },
+      { p1: pts.B, p2: pts.E, color: pal.solid, width: 3.5, desc: 'Langkah 5: Tarik rusuk tegak depan kanan B → E (30 cm, Nyata)' },
+      { p1: pts.A, p2: pts.D, color: pal.dashedCoral, width: 2.5, dash: [7, 5], desc: 'Langkah 6: Tarik rusuk tegak belakang A → D (30 cm, Putus-Putus)' },
 
-      { p1: pts.F, p2: pts.E, color: '#00FFEE', width: 3.5, desc: 'Langkah 7: Hubungkan rusuk tutup depan Titik F → Titik E (8 cm, Garis Nyata)' },
-      { p1: pts.F, p2: pts.D, color: '#00FFEE', width: 3.5, desc: 'Langkah 8: Hubungkan rusuk tutup Titik F → Titik D (5 cm, Garis Nyata)' },
-      { p1: pts.E, p2: pts.D, color: '#00FFEE', width: 3.5, desc: 'Langkah 9: Hubungkan rusuk tutup Titik E → Titik D (5 cm, Garis Nyata)' }
+      { p1: pts.F, p2: pts.E, color: pal.solid, width: 3.5, desc: 'Langkah 7: Hubungkan rusuk tutup depan F → E (8 cm, Nyata)' },
+      { p1: pts.F, p2: pts.D, color: pal.solid, width: 3.5, desc: 'Langkah 8: Hubungkan rusuk tutup F → D (5 cm, Nyata)' },
+      { p1: pts.E, p2: pts.D, color: pal.solid, width: 3.5, desc: 'Langkah 9: Hubungkan rusuk tutup E → D (5 cm, Nyata)' }
     ];
 
     ctx.save();
 
-    // Shading transparan lembut saat p >= 0.70 (tanpa teks bertubrukan di dalam bangun)
+    // Shading transparan lembut saat p >= 0.70
     if (p >= 0.70) {
       const alpha = Math.min(1, (p - 0.70) / 0.15);
 
-      ctx.fillStyle = `rgba(78, 205, 196, ${0.14 * alpha})`;
+      ctx.fillStyle = pal.shadeFront(alpha);
       ctx.beginPath();
       ctx.moveTo(pts.C.x, pts.C.y);
       ctx.lineTo(pts.B.x, pts.B.y);
@@ -307,7 +335,7 @@ const PrismaGuide = {
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = `rgba(255, 217, 61, ${0.18 * alpha})`;
+      ctx.fillStyle = pal.shadeTop(alpha);
       ctx.beginPath();
       ctx.moveTo(pts.F.x, pts.F.y);
       ctx.lineTo(pts.E.x, pts.E.y);
@@ -319,14 +347,14 @@ const PrismaGuide = {
     const drawP = Math.min(1, p / 0.72);
     this.drawPointToPoint(ctx, segments, drawP);
 
-    // ── 3 UKURAN ACUAN BERSIH PERSIS SEPERTI GAMBAR CONTOH ──
+    // ── 3 UKURAN ACUAN BERSIH ──
     const drawCleanBadge = (text, bx, by, align, color) => {
       ctx.save();
-      ctx.font = 'bold 14px Outfit, sans-serif';
+      ctx.font = 'bold 13px Outfit, sans-serif';
       ctx.textAlign = align;
       ctx.textBaseline = 'middle';
       const m = ctx.measureText(text);
-      const padX = 8, padY = 4;
+      const padX = 8;
       const bw = m.width + padX * 2;
       const bh = 22;
       let rx = bx;
@@ -334,30 +362,30 @@ const PrismaGuide = {
       else if (align === 'right') rx = bx - bw;
       const ry = by - bh / 2;
 
-      ctx.fillStyle = 'rgba(10, 12, 28, 0.88)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 1;
+      ctx.fillStyle = pal.badgeBg;
+      ctx.strokeStyle = pal.badgeBorder;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(rx, ry, bw, bh, 6);
       else ctx.rect(rx, ry, bw, bh);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = color || '#FFFFFF';
+      ctx.fillStyle = color;
       ctx.fillText(text, bx, by);
       ctx.restore();
     };
 
     if (drawP >= 0.10) {
-      drawCleanBadge('8 cm', cx, botY + 16, 'center', '#00FFEE');
+      drawCleanBadge('8 cm', cx, botY + 16, 'center', pal.solid);
     }
 
     if (drawP >= 0.30) {
-      drawCleanBadge('5 cm', cx + wFront * 0.25, botY - dY * 0.45, 'left', '#FFD93D');
+      drawCleanBadge('5 cm', cx + wFront * 0.25, botY - dY * 0.45, 'left', pal.dashedGold);
     }
 
     if (drawP >= 0.50) {
-      drawCleanBadge('30 cm', cx + wFront / 2 + 16, (topY + botY) / 2, 'left', '#FFFFFF');
+      drawCleanBadge('30 cm', cx + wFront / 2 + 12, (topY + botY) / 2, 'left', pal.dimWhite);
     }
 
     ctx.restore();
@@ -415,27 +443,31 @@ const PrismaGuide = {
   },
 
   drawVertex(ctx, x, y, name) {
-    ctx.save();
-    ctx.shadowColor = '#00FFEE';
-    ctx.shadowBlur = 10;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const accent = isDark ? '#00FFEE' : '#0284C7';
+    const labelClr = isDark ? '#FFD93D' : '#0F172A';
 
-    ctx.fillStyle = '#0d0d1a';
+    ctx.save();
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = isDark ? 10 : 4;
+
+    ctx.fillStyle = isDark ? '#0d0d1a' : '#FFFFFF';
     ctx.beginPath();
     ctx.arc(x, y, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#00FFEE';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = isDark ? '#ffffff' : accent;
     ctx.beginPath();
     ctx.arc(x, y, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
     ctx.font = 'bold 13px Outfit, sans-serif';
-    ctx.fillStyle = '#FFD93D';
+    ctx.fillStyle = labelClr;
 
     // Penempatan huruf kapital presisi sesuai gambar acuan prisma-ref.png:
     // A di sebelah kiri titik A, B di kanan bawah, C di kiri bawah, F di kiri, E di kanan, D di atas
@@ -472,6 +504,7 @@ const PrismaGuide = {
   },
 
   drawRuler(ctx, p1, p2) {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
     ctx.save();
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
@@ -481,13 +514,13 @@ const PrismaGuide = {
     ctx.translate(p1.x, p1.y);
     ctx.rotate(Math.atan2(dy, dx));
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.strokeStyle = 'rgba(78, 205, 196, 0.45)';
+    ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(14, 165, 233, 0.12)';
+    ctx.strokeStyle = isDark ? 'rgba(78, 205, 196, 0.45)' : 'rgba(2, 132, 199, 0.55)';
     ctx.lineWidth = 1;
     ctx.fillRect(0, 5, len, 22);
     ctx.strokeRect(0, 5, len, 22);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.35)';
     for (let d = 0; d <= len; d += 8) {
       ctx.beginPath();
       ctx.moveTo(d, 5);
@@ -498,28 +531,36 @@ const PrismaGuide = {
   },
 
   drawPencil(ctx, x, y, desc) {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const accent = isDark ? '#00FFEE' : '#0284C7';
     ctx.save();
-    ctx.shadowColor = '#00FFEE';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#00FFEE';
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = accent;
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowBlur = 0;
-    ctx.font = '24px Outfit, sans-serif';
+    ctx.font = '22px Outfit, sans-serif';
     ctx.fillText('✏️', x + 2, y - 4);
 
     if (desc) {
-      const boxW = Math.max(170, desc.length * 7.5);
+      const rect = this.canvas2D.getBoundingClientRect();
+      const canvasW = rect.width || 340;
+      ctx.font = 'bold 10px Outfit, sans-serif';
+      const maxBoxW = Math.max(140, canvasW - 20);
+      let labelText = desc;
+      while (labelText.length > 16 && ctx.measureText(labelText).width + 16 > maxBoxW) {
+        labelText = labelText.slice(0, -4) + '...';
+      }
+      const boxW = Math.min(maxBoxW, Math.max(150, ctx.measureText(labelText).width + 16));
       const boxH = 26;
-      const dpr = window.devicePixelRatio || 1;
-      const canvasW = ctx.canvas.width / dpr;
-      const boxX = Math.min(x + 28, canvasW - boxW - 12);
-      const boxY = Math.max(12, y - 28);
+      const boxX = Math.max(10, Math.min(x + 22, canvasW - boxW - 10));
+      const boxY = Math.max(10, y - 30);
 
-      ctx.fillStyle = 'rgba(13, 13, 26, 0.94)';
-      ctx.strokeStyle = 'rgba(255, 217, 61, 0.75)';
+      ctx.fillStyle = isDark ? 'rgba(13, 13, 26, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+      ctx.strokeStyle = isDark ? 'rgba(255, 217, 61, 0.75)' : '#6366F1';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxW, boxH, 6);
@@ -527,11 +568,10 @@ const PrismaGuide = {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#FFD93D';
-      ctx.font = 'bold 10px Outfit, sans-serif';
+      ctx.fillStyle = isDark ? '#FFD93D' : '#1E293B';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(desc, boxX + 8, boxY + boxH / 2);
+      ctx.fillText(labelText, boxX + 8, boxY + boxH / 2);
     }
     ctx.restore();
   },
@@ -733,6 +773,49 @@ const PrismaGuide = {
 
   printGuide() {
     window.print();
+  },
+
+  getTheme() {
+    try {
+      return localStorage.getItem('lkpd-theme') === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  },
+
+  applyTheme(theme) {
+    const isDark = (theme === 'dark');
+    const resolved = isDark ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+    try {
+      localStorage.setItem('lkpd-theme', resolved);
+    } catch (e) {}
+
+    document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+      const icon  = btn.querySelector('.theme-icon');
+      const label = btn.querySelector('.theme-label');
+      if (icon)  icon.textContent  = isDark ? '☀️' : '🌙';
+      if (label) label.textContent = isDark ? 'Cerah' : 'Gelap';
+      btn.setAttribute('aria-label', isDark ? 'Ubah ke tema cerah' : 'Ubah ke tema gelap');
+      btn.setAttribute('title', isDark ? 'Ganti ke Tema Cerah (Light)' : 'Ganti ke Tema Gelap (Dark)');
+    });
+
+    if (this.matFace) {
+      this.matFace.color.setHex(isDark ? 0x4ECDC4 : 0x0284C7);
+      this.matFace.opacity = isDark ? 0.35 : 0.24;
+    }
+    if (this.matEdge) {
+      this.matEdge.color.setHex(isDark ? 0x00FFEE : 0x1D4ED8);
+    }
+    if (this.canvas2D) this.render();
+  },
+
+  toggleTheme() {
+    this.applyTheme(this.getTheme() === 'dark' ? 'light' : 'dark');
+  },
+
+  initTheme() {
+    this.applyTheme(this.getTheme());
   }
 };
 

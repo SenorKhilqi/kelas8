@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pilih Panduan Menggambar Bangun Ruang | LKPD Kelas VIII</title>
+  <link rel="stylesheet" href="style.css">
   <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('lkpd-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
     // Redirect otomatis jika ada query param ?shape=
     const params = new URLSearchParams(window.location.search);
     const shape = params.get('shape');
@@ -15,8 +22,8 @@
     }
   </script>
 </head>
-<body style="background:#0d0d1a; color:#fff; font-family:sans-serif; text-align:center; padding-top:4rem;">
+<body style="background:var(--dark); color:var(--text); font-family:var(--font); text-align:center; padding-top:4rem;">
   <h2>Memuat Panduan Menggambar Bangun Ruang...</h2>
-  <p><a href="panduan-prisma.html" style="color:#4ECDC4;">Klik di sini untuk Prisma Segitiga</a> atau <a href="panduan-limas.html" style="color:#FF6B6B;">Klik di sini untuk Limas Segiempat</a></p>
+  <p style="margin-top:0.75rem;"><a href="panduan-prisma.html" style="color:var(--teal); font-weight:700;">Klik di sini untuk Prisma Segitiga</a> atau <a href="panduan-limas.html" style="color:var(--accent); font-weight:700;">Klik di sini untuk Limas Segiempat</a></p>
 </body>
 </html>

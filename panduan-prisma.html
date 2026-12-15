@@ -15,6 +15,14 @@
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="panduan.css">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('lkpd-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <script src="three.min.js"></script>
 </head>
 
@@ -37,10 +45,14 @@
         </div>
       </div>
       <div class="nav-actions">
-        <a href="panduan-limas.html" class="nav-btn-link" style="border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.12); color: #FF8585;" title="Buka panduan limas segiempat">🔺 Buka Panduan Limas</a>
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" onclick="PrismaGuide.toggleTheme()" title="Ganti Tema Light/Dark">
+          <span class="theme-icon">🌙</span>
+          <span class="theme-label">Gelap</span>
+        </button>
+        <a href="panduan-limas.html" class="nav-btn-link coral" title="Buka panduan limas segiempat">🔺 Panduan Limas</a>
         <a href="demo.html?shape=prisma" class="nav-btn-link" title="Jelajahi model 3D">🖥️ Demo 3D</a>
         <a href="ar.html" class="nav-btn-link teal" title="Eksplorasi kamera AR">📷 Mode AR</a>
-        <button class="nav-btn-link" onclick="PrismaGuide.printGuide()" title="Cetak panduan menggambar">🖨️ Cetak</button>
+        <button type="button" class="nav-btn-link" onclick="PrismaGuide.printGuide()" title="Cetak panduan menggambar">🖨️ Cetak</button>
       </div>
     </header>
 
@@ -212,7 +224,7 @@
       </div>
 
       <!-- Kaidah Emas Menggambar Bangun Ruang -->
-      <div class="tip-box" style="border-color: rgba(255, 217, 61, 0.4); background: rgba(255, 217, 61, 0.08);">
+      <div class="tip-box gold">
         <div class="tip-icon">⭐</div>
         <div class="tip-text">
           <h5 style="color: var(--gold);">4 Kaidah Emas Menggambar Bangun Ruang (Stereometri SMP):</h5>
@@ -229,7 +241,7 @@
     <!-- ════════════════════════════════════════
        BAGIAN 2: GAMBAR ACUAN SOAL PRISMA
   ════════════════════════════════════════ -->
-    <section class="guide-section glass" style="border: 1px solid rgba(78, 205, 196, 0.4); background: rgba(78, 205, 196, 0.05);">
+    <section class="guide-section glass ref-section">
       <div class="section-head">
         <div class="section-head-left">
           <div class="sec-icon teal">📷</div>
@@ -240,17 +252,17 @@
         </div>
       </div>
 
-      <div style="display: flex; gap: 1.75rem; align-items: center; flex-wrap: wrap;">
+      <div class="ref-flex">
         <!-- Gambar Ref Asli Sesuai Permintaan -->
-        <div style="background: rgba(255, 255, 255, 0.96); padding: 1rem; border-radius: var(--r-lg); box-shadow: 0 8px 30px rgba(0,0,0,0.5); text-align: center; flex: 0 0 230px; margin: 0 auto;">
-          <img src="prisma-ref.png" alt="Gambar Acuan Prisma Segitiga ABC.DEF" style="max-width: 100%; height: auto; display: block; border-radius: 8px;">
-          <span style="font-size: 0.75rem; color: #111; font-weight: 800; margin-top: 0.5rem; display: block;">Prisma Segitiga ABC.DEF</span>
+        <div class="ref-img-card">
+          <img src="prisma-ref.png" alt="Gambar Acuan Prisma Segitiga ABC.DEF">
+          <span class="ref-img-caption">Prisma Segitiga ABC.DEF</span>
         </div>
 
         <!-- Rincian Data Ukuran -->
-        <div style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 0.85rem;">
-          <h4 style="color: var(--gold); font-size: 1.15rem; font-weight: 800;">Spesifikasi &amp; Data Ukuran Berdasarkan Gambar:</h4>
-          <ul style="font-size: 0.9rem; line-height: 1.65; margin-left: 1.3rem; color: var(--text);">
+        <div class="ref-details">
+          <h4>Spesifikasi &amp; Data Ukuran Berdasarkan Gambar:</h4>
+          <ul>
             <li><strong>Titik Sudut Bidang Alas (Bawah):</strong> Titik <code>C</code> (kiri depan), <code>B</code> (kanan depan), <code>A</code> (tengah belakang).</li>
             <li><strong>Titik Sudut Bidang Tutup (Atas):</strong> Titik <code>F</code> (kiri atas), <code>E</code> (kanan atas), <code>D</code> (tengah belakang atas).</li>
             <li><strong>Rusuk Alas Depan (Garis Nyata):</strong> <code>BC = 8 cm</code> (dan rusuk tutup depan <code>EF = 8 cm</code>).</li>

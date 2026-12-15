@@ -15,6 +15,14 @@
 
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="panduan.css">
+  <script>
+    (function() {
+      try {
+        var t = localStorage.getItem('lkpd-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
   <script src="three.min.js"></script>
 </head>
 
@@ -37,10 +45,14 @@
         </div>
       </div>
       <div class="nav-actions">
-        <a href="panduan-prisma.html" class="nav-btn-link" style="border-color: rgba(78, 205, 196, 0.4); background: rgba(78, 205, 196, 0.12); color: #4ECDC4;" title="Buka panduan prisma segitiga">🔷 Buka Panduan Prisma</a>
+        <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" onclick="LimasGuide.toggleTheme()" title="Ganti Tema Light/Dark">
+          <span class="theme-icon">🌙</span>
+          <span class="theme-label">Gelap</span>
+        </button>
+        <a href="panduan-prisma.html" class="nav-btn-link teal" title="Buka panduan prisma segitiga">🔷 Panduan Prisma</a>
         <a href="demo.html?shape=limas" class="nav-btn-link" title="Jelajahi model 3D">🖥️ Demo 3D</a>
         <a href="ar.html" class="nav-btn-link teal" title="Eksplorasi kamera AR">📷 Mode AR</a>
-        <button class="nav-btn-link" onclick="LimasGuide.printGuide()" title="Cetak panduan menggambar">🖨️ Cetak</button>
+        <button type="button" class="nav-btn-link" onclick="LimasGuide.printGuide()" title="Cetak panduan menggambar">🖨️ Cetak</button>
       </div>
     </header>
 
@@ -212,7 +224,7 @@
       </div>
 
       <!-- Kaidah Emas Menggambar Limas -->
-      <div class="tip-box" style="border-color: rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.08);">
+      <div class="tip-box warning">
         <div class="tip-icon">⭐</div>
         <div class="tip-text">
           <h5 style="color: var(--coral);">Kaidah Penting Menggambar Limas Segiempat:</h5>
@@ -229,7 +241,7 @@
     <!-- ════════════════════════════════════════
        BAGIAN 2: GAMBAR ACUAN SOAL LIMAS
   ════════════════════════════════════════ -->
-    <section class="guide-section glass" style="border: 1px solid rgba(255, 107, 107, 0.4); background: rgba(255, 107, 107, 0.05);">
+    <section class="guide-section glass ref-section-limas">
       <div class="section-head">
         <div class="section-head-left">
           <div class="sec-icon coral">📷</div>
@@ -240,17 +252,17 @@
         </div>
       </div>
 
-      <div style="display: flex; gap: 1.75rem; align-items: center; flex-wrap: wrap;">
+      <div class="ref-flex">
         <!-- Gambar Ref Asli Limas Sesuai Permintaan User -->
-        <div style="background: rgba(255, 255, 255, 0.96); padding: 1rem; border-radius: var(--r-lg); box-shadow: 0 8px 30px rgba(0,0,0,0.5); text-align: center; flex: 0 0 240px; margin: 0 auto;">
-          <img src="limas-ref.png" alt="Gambar Acuan Limas Segiempat T.ABCD" style="max-width: 100%; height: auto; display: block; border-radius: 8px;">
-          <span style="font-size: 0.75rem; color: #111; font-weight: 800; margin-top: 0.5rem; display: block;">Limas Segiempat T.ABCD</span>
+        <div class="ref-img-card">
+          <img src="limas-ref.png" alt="Gambar Acuan Limas Segiempat T.ABCD">
+          <span class="ref-img-caption">Limas Segiempat T.ABCD</span>
         </div>
 
         <!-- Rincian Data Ukuran & Titik Sesuai Gambar -->
-        <div style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 0.85rem;">
-          <h4 style="color: var(--gold); font-size: 1.15rem; font-weight: 800;">Karakteristik &amp; Letak Titik Berdasarkan Gambar Acuan:</h4>
-          <ul style="font-size: 0.9rem; line-height: 1.65; margin-left: 1.3rem; color: var(--text);">
+        <div class="ref-details">
+          <h4>Karakteristik &amp; Letak Titik Berdasarkan Gambar Acuan:</h4>
+          <ul>
             <li><strong>Titik Puncak (Atas):</strong> Titik <code>T</code> di posisi teratas.</li>
             <li><strong>Titik Sudut Alas (Bawah):</strong> Titik <code>A</code> (kiri depan), <code>B</code> (kanan depan), <code>C</code> (kanan belakang), <code>D</code> (kiri belakang).</li>
             <li><strong>Rusuk Alas Tampak (Garis Nyata):</strong> Rusuk <code>AB</code> (depan mendatar) dan <code>BC</code> (samping kanan miring).</li>
